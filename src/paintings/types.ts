@@ -44,6 +44,9 @@ export type Source = {
 export type Density = 'auto' | 1 | 2 | 4 | 8 | 16 | 32 | 64;
 export type Resampling = 'smooth' | 'pixelated';
 export type Material = 'alphatest' | 'alphablend';
+// Whether the wooden back + frame edge is rendered. 'auto' hides it when the
+// rasterized texture has any non-opaque pixel; 'show' / 'hide' force it.
+export type Frame = 'auto' | 'show' | 'hide';
 
 export type Painting = {
   id: string;
@@ -64,6 +67,7 @@ export type Painting = {
   resampling: Resampling;
   textureDensity: Density;
   material: Material;
+  frame: Frame;
 };
 
 export type ProjectState = {

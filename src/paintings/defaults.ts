@@ -83,6 +83,7 @@ export function createPaintingFromImage(
     resampling: 'smooth',
     textureDensity: 'auto',
     material: 'alphatest',
+    frame: 'auto',
   };
 }
 

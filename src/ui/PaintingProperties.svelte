@@ -9,6 +9,8 @@
   export let id: string;
   $: painting = $project.paintings.find((p) => p.id === id) ?? null;
   $: density = painting ? resolveDensity(painting) : 1;
+  // Debug-mode loads skip schema parsing, so legacy paintings may lack 'frame'.
+  $: frameMode = painting?.frame ?? 'auto';
 
   function patch(update: Partial<Painting>) {
     project.update((v) => ({
@@ -182,6 +184,33 @@
           Supports partial transparency throughout the texture (glass, gradients, smoky effects).
         {:else}
           Pixels are either fully visible or fully invisible - fits most images.
+        {/if}
+      </p>
+    </section>
+
+    <section>
+      <h4 class="section-title">Frame</h4>
+      <span class="pills" role="radiogroup" aria-label="Frame">
+        <button type="button" role="radio"
+          aria-checked={frameMode === 'auto'}
+          class:on={frameMode === 'auto'}
+          on:click={() => patch({ frame: 'auto' })}>Auto</button>
+        <button type="button" role="radio"
+          aria-checked={frameMode === 'show'}
+          class:on={frameMode === 'show'}
+          on:click={() => patch({ frame: 'show' })}>Show</button>
+        <button type="button" role="radio"
+          aria-checked={frameMode === 'hide'}
+          class:on={frameMode === 'hide'}
+          on:click={() => patch({ frame: 'hide' })}>Hide</button>
+      </span>
+      <p class="option-hint" aria-live="polite">
+        {#if frameMode === 'show'}
+          Always shows the wooden back and frame edge, even behind transparent areas.
+        {:else if frameMode === 'hide'}
+          Never shows the wooden back and frame edge - only the image is visible.
+        {:else}
+          Removes the wooden back and frame edge automatically when the image has any transparent pixels.
         {/if}
       </p>
     </section>

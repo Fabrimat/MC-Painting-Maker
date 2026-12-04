@@ -4,7 +4,7 @@ import type { ProjectState, Painting } from '../paintings/types';
 import { ensurePackUUIDs } from '../paintings/defaults';
 import { devLog } from '../util/devlog';
 import { devMode } from '../stores/devMode';
-import { rasterize } from '../paintings/rasterize';
+import { rasterize, rasterizeWithInfo } from '../paintings/rasterize';
 import { buildBpManifest, buildRpManifest } from './manifest';
 import { buildEntityBehavior } from './entity';
 import { buildClientEntity } from './client_entity';
@@ -26,7 +26,8 @@ import { base64ToUint8 } from '../util/base64';
 import { buildBackTexturePng, BACK_TEXTURE_FILENAME } from './back_texture';
 import { buildBackRenderController } from './back_render_controller';
 
-export type Textures = { texture: Uint8Array; iconTexture: Uint8Array };
+// `hasTransparency` is true when the final texture has any pixel with alpha < 255.
+export type Textures = { texture: Uint8Array; iconTexture: Uint8Array; hasTransparency?: boolean };
 
 function json(obj: unknown): Uint8Array {
   return strToU8(JSON.stringify(obj, null, 2));
@@ -78,7 +79,7 @@ export async function assembleArchive(
   }
   for (const p of state.paintings) {
     const fb = paintingFileBase(p);
-    files[`${rp}entity/${fb}.entity.json`] = json(buildClientEntity(state, p));
+    files[`${rp}entity/${fb}.entity.json`] = json(buildClientEntity(state, p, textures.get(p.id)?.hasTransparency ?? false));
     files[`${rp}models/entity/${fb}.geo.json`] = json(buildGeometry(p));
     files[`${rp}render_controllers/${fb}.rc.json`] = json(buildRenderController(p));
     const tx = textures.get(p.id);
@@ -154,9 +155,9 @@ export async function buildMcaddonBlob(state: ProjectState): Promise<Blob> {
   const ready = ensurePackUUIDs(state);
   const textures = new Map<string, Textures>();
   for (const p of ready.paintings) {
-    const texture = await rasterize(p);
+    const { png: texture, hasTransparency } = await rasterizeWithInfo(p);
     const iconTexture = await rasterizeIcon(p);
-    textures.set(p.id, { texture, iconTexture });
+    textures.set(p.id, { texture, iconTexture, hasTransparency });
   }
   const backTexture = await buildBackTexturePng();
   const bytes = await assembleArchive(ready, textures, backTexture, { debug, buildSha, buildDate });

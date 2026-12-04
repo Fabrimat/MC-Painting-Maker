@@ -1,6 +1,24 @@
 import { describe, it, expect } from 'vitest';
 import { createPaintingFromImage } from './defaults';
-import { computeRasterParams } from './rasterize';
+import { computeRasterParams, hasTransparentPixel } from './rasterize';
+
+describe('hasTransparentPixel', () => {
+  it('is false for an empty buffer', () => {
+    expect(hasTransparentPixel(new Uint8ClampedArray(0))).toBe(false);
+  });
+  it('is false when every alpha is 255', () => {
+    expect(hasTransparentPixel(new Uint8ClampedArray([1, 2, 3, 255, 9, 8, 7, 255]))).toBe(false);
+  });
+  it('is true for a fully transparent pixel', () => {
+    expect(hasTransparentPixel(new Uint8ClampedArray([1, 2, 3, 255, 0, 0, 0, 0]))).toBe(true);
+  });
+  it('is true for a single semi-transparent pixel', () => {
+    expect(hasTransparentPixel(new Uint8ClampedArray([1, 2, 3, 255, 9, 8, 7, 254]))).toBe(true);
+  });
+  it('ignores non-alpha channels that are 0', () => {
+    expect(hasTransparentPixel(new Uint8ClampedArray([0, 0, 0, 255]))).toBe(false);
+  });
+});
 
 describe('computeRasterParams', () => {
   it('returns canvas size = canvasW16*density × canvasH16*density', () => {

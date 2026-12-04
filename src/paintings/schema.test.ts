@@ -42,6 +42,20 @@ describe('ProjectSchema', () => {
     expect(parsed.pack.autoBumpVersion).toBe(true);
   });
 
+  it('resolves a legacy painting without frame to auto', () => {
+    const legacy = {
+      id: 'a', name: 'A', slug: 'a', slugVersion: 1, slugLocked: false,
+      canvasW16: 1, canvasH16: 1, source: null,
+      transform: { x16: 0, y16: 0, w16: 1, h16: 1, rotation: 0, flipX: false, flipY: false },
+      resampling: 'smooth', textureDensity: 'auto', material: 'alphatest',
+    };
+    const parsed = ProjectSchema.parse({ ...minimalProject, paintings: [legacy] });
+    expect(parsed.paintings[0].frame).toBe('auto');
+    const hidden = ProjectSchema.parse({ ...minimalProject, paintings: [{ ...legacy, frame: 'hide' }] });
+    expect(hidden.paintings[0].frame).toBe('hide');
+    expect(() => ProjectSchema.parse({ ...minimalProject, paintings: [{ ...legacy, frame: 'x' }] })).toThrow();
+  });
+
   it('defaults breaking to Survival on, Adventure off for projects without the fields', () => {
     const parsed = ProjectSchema.parse(minimalProject);
     expect(parsed.pack.breakInSurvival).toBe(true);

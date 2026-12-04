@@ -70,6 +70,8 @@ export const PaintingSchema = z.object({
     z.literal(16), z.literal(32), z.literal(64),
   ]),
   material: z.union([z.literal('alphatest'), z.literal('alphablend')]),
+  // Defaults to 'auto' so paintings saved before this field existed load unchanged.
+  frame: z.union([z.literal('auto'), z.literal('show'), z.literal('hide')]).default('auto'),
 });
 
 export const ProjectSchema = z.object({

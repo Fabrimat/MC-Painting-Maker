@@ -20,6 +20,19 @@ describe('PaintingProperties', () => {
     expect(getByText('Canvas size')).toBeTruthy();
     expect(getByText('Texture quality')).toBeTruthy();
     expect(getByText('Transparency')).toBeTruthy();
+    expect(getByText('Frame')).toBeTruthy();
+  });
+
+  it('Frame pill writes auto / show / hide to the schema', async () => {
+    const id = seed();
+    const { getByRole } = render(PaintingProperties, { props: { id } });
+    expect(get(project).paintings[0].frame).toBe('auto');
+    await fireEvent.click(getByRole('radio', { name: 'Hide' }));
+    expect(get(project).paintings[0].frame).toBe('hide');
+    await fireEvent.click(getByRole('radio', { name: 'Show' }));
+    expect(get(project).paintings[0].frame).toBe('show');
+    await fireEvent.click(getByRole('radio', { name: 'Auto' }));
+    expect(get(project).paintings[0].frame).toBe('auto');
   });
 
   it('Cutout / Blended pill writes alphatest / alphablend to the schema', async () => {

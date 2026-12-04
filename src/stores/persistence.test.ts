@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { get } from 'svelte/store';
 import { createProjectStore } from './project';
+import { createPaintingFromImage } from '../paintings/defaults';
 import { devMode } from './devMode';
 import { bindPersistence, loadFromStorage, exportProjectJSON, importProjectJSON } from './persistence';
 
@@ -77,6 +78,15 @@ describe('exportProjectJSON / importProjectJSON', () => {
     const text = exportProjectJSON(get(s));
     const back = importProjectJSON(text);
     expect(back.version).toBe(3);
+  });
+  it('imports a legacy painting without frame as auto', () => {
+    const s = createProjectStore();
+    const obj = JSON.parse(exportProjectJSON(get(s)));
+    const p = { ...createPaintingFromImage('A', { pngBase64: '', naturalW: 16, naturalH: 16 }) } as Record<string, unknown>;
+    delete p.frame;
+    obj.paintings = [p];
+    const back = importProjectJSON(JSON.stringify(obj));
+    expect(back.paintings[0].frame).toBe('auto');
   });
   it('throws on malformed input', () => {
     expect(() => importProjectJSON('{ not json')).toThrow();
