@@ -22,7 +22,21 @@ export function computeRasterParams(p: Painting): RasterParams {
   return { density, canvasPx, imageDstPx };
 }
 
+// True when any pixel is not fully opaque. `data` is RGBA (alpha every 4th byte).
+export function hasTransparentPixel(data: Uint8ClampedArray | Uint8Array): boolean {
+  for (let i = 3; i < data.length; i += 4) {
+    if (data[i] < 255) return true;
+  }
+  return false;
+}
+
 export async function rasterize(p: Painting): Promise<Uint8Array> {
+  return (await rasterizeWithInfo(p)).png;
+}
+
+// Same as rasterize, but also inspects the final canvas (after drawing, so
+// cropping and uncovered areas count) for transparent pixels.
+export async function rasterizeWithInfo(p: Painting): Promise<{ png: Uint8Array; hasTransparency: boolean }> {
   const { canvasPx, imageDstPx } = computeRasterParams(p);
   const W = Math.max(1, canvasPx.w);
   const H = Math.max(1, canvasPx.h);
@@ -52,10 +66,12 @@ export async function rasterize(p: Painting): Promise<Uint8Array> {
     ctx.restore();
   }
 
+  const hasTransparency = hasTransparentPixel(ctx.getImageData(0, 0, W, H).data);
+
   const blob = useOffscreen
     ? await (cvs as OffscreenCanvas).convertToBlob({ type: 'image/png' })
     : await new Promise<Blob>((resolve, reject) => {
         (cvs as HTMLCanvasElement).toBlob((b) => b ? resolve(b) : reject(new Error('toBlob failed')), 'image/png');
       });
-  return new Uint8Array(await blob.arrayBuffer());
+  return { png: new Uint8Array(await blob.arrayBuffer()), hasTransparency };
 }

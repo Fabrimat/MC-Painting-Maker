@@ -55,4 +55,31 @@ describe('buildClientEntity', () => {
     const d = j['minecraft:client_entity'].description as { spawn_egg?: { texture: string; texture_index: number } };
     expect(d.spawn_egg).toEqual({ texture: `${paintingFileBase(p)}_egg`, texture_index: 0 });
   });
+
+  describe('frame (back render controller)', () => {
+    const BACK = 'controller.render.painting_back';
+    function rcs(frame: 'auto' | 'show' | 'hide', hasTransparency?: boolean) {
+      const proj = createEmptyProject();
+      const p = createPaintingFromImage('A', { pngBase64: '', naturalW: 32, naturalH: 32 });
+      p.frame = frame;
+      proj.paintings.push(p);
+      const j = buildClientEntity(proj, p, hasTransparency);
+      return j['minecraft:client_entity'].description.render_controllers;
+    }
+    it('auto + transparent drops the back controller', () => {
+      expect(rcs('auto', true)).not.toContain(BACK);
+    });
+    it('auto + opaque keeps it', () => {
+      expect(rcs('auto', false)).toContain(BACK);
+    });
+    it('auto with no texture info is treated as opaque', () => {
+      expect(rcs('auto')).toContain(BACK);
+    });
+    it('show keeps it even when transparent', () => {
+      expect(rcs('show', true)).toContain(BACK);
+    });
+    it('hide drops it even when opaque', () => {
+      expect(rcs('hide', false)).not.toContain(BACK);
+    });
+  });
 });

@@ -114,4 +114,24 @@ describe('assembleArchive', () => {
     expect(names.some((n) => n.includes('textures/items/') && n.endsWith('_icon.png'))).toBe(false);
     expect(names.some((n) => n.includes('textures/items/') && n.endsWith('_egg.png'))).toBe(true);
   });
+
+  it('omits the back render controller from the entity when the texture is transparent (auto)', async () => {
+    const proj = createEmptyProject();
+    const p = createPaintingFromImage('A', { pngBase64: '', naturalW: 64, naturalH: 64 });
+    proj.paintings.push(p);
+    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    const entityOf = async (hasTransparency: boolean) => {
+      const zipped = await assembleArchive(proj, new Map([
+        [p.id, { texture: png, iconTexture: png, hasTransparency }],
+      ]), png);
+      const entries = unzipSync(zipped);
+      const name = Object.keys(entries).find((n) => n.endsWith('.entity.json') && n.includes('RP_'))!;
+      return JSON.parse(strFromU8(entries[name]));
+    };
+    const opaque = await entityOf(false);
+    const clear = await entityOf(true);
+    const rc = (j: any) => j['minecraft:client_entity'].description.render_controllers;
+    expect(rc(opaque)).toContain('controller.render.painting_back');
+    expect(rc(clear)).not.toContain('controller.render.painting_back');
+  });
 });

@@ -10,7 +10,16 @@ import {
   ORIENT_ANIMATION_YAW_ID, ORIENT_YAW_SHORTNAME,
 } from './orient_animation';
 
-export function buildClientEntity(p: ProjectState, painting: Painting) {
+// 'show' / 'hide' are explicit; 'auto' hides the back + frame only when the
+// texture has transparent pixels (otherwise the wood shows through).
+export function shouldShowFrame(painting: Painting, hasTransparency: boolean): boolean {
+  const mode = painting.frame ?? 'auto';
+  if (mode === 'show') return true;
+  if (mode === 'hide') return false;
+  return !hasTransparency;
+}
+
+export function buildClientEntity(p: ProjectState, painting: Painting, hasTransparency = false) {
   const fb = paintingFileBase(painting);
   const material = painting.material === 'alphablend' ? 'entity_alphablend' : 'entity_alphatest';
   // Legacy v2 registers the per-painting spawn-egg texture so the auto-generated
@@ -32,7 +41,7 @@ export function buildClientEntity(p: ProjectState, painting: Painting) {
         geometry: { default: geometryName(painting) },
         render_controllers: [
           renderControllerName(painting),
-          BACK_RENDER_CONTROLLER_NAME,
+          ...(shouldShowFrame(painting, hasTransparency) ? [BACK_RENDER_CONTROLLER_NAME] : []),
         ],
         // Animations + controller drive the floor/ceiling pose. The
         // controller reads q.mark_variant (set server-side by the
